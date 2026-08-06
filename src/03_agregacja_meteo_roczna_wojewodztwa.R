@@ -34,7 +34,9 @@ wczytaj_rok_synop <- function(rok) {
       rok = ROK,
       miesiac = MC,
       sr_temp_mc = STM,
+      status_temp = WSTM,
       suma_op_mc = SUMM,
+      status_opady = WSUMM,
       zrodlo)
 }
 
@@ -61,7 +63,9 @@ wczytaj_rok_klimat <- function(rok) {
       rok = ROK,
       miesiac = MC,
       sr_temp_mc = STM,
+      status_temp = WSTM,
       suma_op_mc = SUMM,
+      status_opady = WSUMM,
       zrodlo)
 }
 
@@ -71,6 +75,12 @@ dane_pogodowe_klimat <- lapply(lata, wczytaj_rok_klimat) %>% bind_rows()
 
 # Połączenie w jeden zbiór
 dane_pogodowe_all <- bind_rows(dane_pogodowe_synop, dane_pogodowe_klimat)
+
+dane_pogodowe_all %>%
+  count(status_temp, sort = TRUE)
+
+dane_pogodowe_all %>%
+  count(status_opady, sort = TRUE)
 
 # Funkcja licząca dni w miesiącu
 dni_w_miesiacu <- function(rok, miesiac) {
@@ -87,8 +97,27 @@ dni_w_miesiacu <- function(rok, miesiac) {
   }
 }
 
-# Obliczanie danych rocznych na poziomie stacji
-dane_roczne_stacje <- dane_pogodowe_all %>%
+# Liczba dostępnych miesięcy dla każdej pary stacja–rok
+liczba_miesiecy_stacja_rok <- dane_pogodowe_all %>%
+  mutate(
+    ok_temp  = is.na(status_temp),
+    ok_opady = is.na(status_opady),
+    ok_wszystko = ok_temp & ok_opady
+  ) %>%
+  filter(ok_wszystko) %>%
+  distinct(kod_stacji, rok, miesiac) %>%
+  group_by(kod_stacji, rok) %>%
+  summarise(
+    liczba_miesiecy = n(),
+    .groups = "drop"
+  )
+
+dane_miesieczne_z_licznikiem <- dane_pogodowe_all %>%
+  left_join(liczba_miesiecy_stacja_rok, by = c("kod_stacji", "rok"))
+
+# Obliczanie danych rocznych na poziomie stacji (tylko dla stacji z 12 miesiącami)
+dane_roczne_stacje <- dane_miesieczne_z_licznikiem %>%
+  filter(liczba_miesiecy == 12) %>%
   mutate(dni = mapply(dni_w_miesiacu, rok, miesiac)) %>%
   group_by(kod_stacji, rok) %>%
   summarise(
@@ -122,6 +151,26 @@ sr_wojewodztwa <- dane_roczne_stacje %>%
 
 # Zapis do pliku
 # write.csv(x = sr_wojewodztwa, file = "../data/processed/pogoda_wojewodztwa_rok.csv", row.names = FALSE)
+
+# Dopisanie województwa do tabeli z liczbą miesięcy
+liczba_miesiecy_stacja_rok <- liczba_miesiecy_stacja_rok %>%
+  inner_join(
+    stacje_z_woj %>%
+      select(kod_stacji = kod_9_znakowy, kod_wojewodztwa, wojewodztwo),
+    by = "kod_stacji"
+  )
+
+# Zestawienie liczby wszystkich i kompletnych stacji według roku i województwa
+zestawienie_stacje_woj <- liczba_miesiecy_stacja_rok %>%
+  group_by(rok, wojewodztwo) %>%
+  summarise(
+    liczba_wszystkich_stacji = n_distinct(kod_stacji),
+    liczba_kompletnych_stacji = sum(liczba_miesiecy == 12),
+    .groups = "drop"
+  )
+
+# Zapis do pliku
+# write.csv(x = zestawienie_stacje_woj, file = "../data/processed/zestawienie_stacje_woj.csv", row.names = FALSE)
 
 # Porównanie liczby stacji klimatologicznych w województwach w roku 2014 i 2017
 # (po roku 2015 mocno spadła liczba uwzględnianych stacji)

@@ -84,10 +84,52 @@ stacje_klimat <- stacje_klimat_raw %>%
     zrodlo = "klimat"  # oznaczenie źródła danych (do legendy na mapie)
   )
 
+# Funkcja do przeliczania współrzędnych geograficznych
+# (ze stopni, minut i sekund (DMS) na stopnie dziesiętne (DD))
+# kierunek jest ignorowany, bo współrzędne w Polsce są tylko N i E
+dms_na_dd <- function(stopnie, minuty, sekundy) {
+  dd <- stopnie + (minuty / 60) + (sekundy / 3600)
+
+  return(dd)
+}
+
+# Dopisanie stacji, dla których nie było danych w plikach JSON
+chrzastowo <- list(
+  nazwa_stacji = "Chrząstowo",
+  kod_9_znakowy = 253170210,
+  rodzaj_stacji = "klimatologiczna",
+  longitude = dms_na_dd(17, 35, 0),
+  latitude = dms_na_dd(53, 11, 0),
+  data_od = "1981-01-01",
+  data_do = NA,
+  zrodlo = "klimat" 
+)
+
+cieszanow <- list(
+  nazwa_stacji = "Cieszanów",
+  kod_9_znakowy = 250230160,
+  rodzaj_stacji = "klimatologiczna",
+  longitude = dms_na_dd(23, 7, 5),
+  latitude = dms_na_dd(50, 14, 1),
+  data_od = "2004-01-01",
+  data_do = NA,
+  zrodlo = "klimat"
+)
+
+stacje_dodatkowe <- bind_rows(
+  chrzastowo,
+  cieszanow
+) %>%
+  mutate(
+    data_od = as.Date(data_od),
+    data_do = as.Date(data_do)
+  )
+
 # Połączenie danych ze stacji synoptycznych i klimatologicznych w jeden zbiór
 stacje_all <- bind_rows(
   stacje_synop,
-  stacje_klimat
+  stacje_klimat,
+  stacje_dodatkowe
 )
 
 # Wczytanie granic województw z pliku shapefile

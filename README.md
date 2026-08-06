@@ -28,6 +28,11 @@
 - format: JSON
 - data pobrania: 2026-07-14
 
+[Raport zawartości bazy danych ze stacji klimatologicznych](https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_meteorologiczne/mapa_zawartosci_klimat.pdf)
+- dla stacji: Chrząstowo, Cieszanów
+- format: PDF
+- data pobrania: 2026-08-06
+
 ### Granice województw
 [Geoportal, Państwowy Rejestr Granic (PRG)](https://www.geoportal.gov.pl/pl/dane/panstwowy-rejestr-granic-prg/)
 - format: SHP
