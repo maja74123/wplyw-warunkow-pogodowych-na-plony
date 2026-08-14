@@ -100,31 +100,50 @@ dni_w_miesiacu <- function(rok, miesiac) {
 # Liczba dostępnych miesięcy dla każdej pary stacja–rok
 liczba_miesiecy_stacja_rok <- dane_pogodowe_all %>%
   mutate(
-    ok_temp  = is.na(status_temp),
-    ok_opady = is.na(status_opady),
-    ok_wszystko = ok_temp & ok_opady
+    ok_temp = is.na(status_temp),
+    ok_opady = is.na(status_opady)
   ) %>%
-  filter(ok_wszystko) %>%
-  distinct(kod_stacji, rok, miesiac) %>%
   group_by(kod_stacji, rok) %>%
   summarise(
-    liczba_miesiecy = n(),
+    liczba_miesiecy_temp =
+      n_distinct(miesiac[ok_temp]),
+    
+    liczba_miesiecy_opady =
+      n_distinct(miesiac[ok_opady]),
+    
     .groups = "drop"
   )
 
 dane_miesieczne_z_licznikiem <- dane_pogodowe_all %>%
   left_join(liczba_miesiecy_stacja_rok, by = c("kod_stacji", "rok"))
 
-# Obliczanie danych rocznych na poziomie stacji (tylko dla stacji z 12 miesiącami)
-dane_roczne_stacje <- dane_miesieczne_z_licznikiem %>%
-  filter(liczba_miesiecy == 12) %>%
+# Roczna temperatura (tylko stacje, które mają 12 miesięcy temperatury)
+dane_roczne_temp <- dane_miesieczne_z_licznikiem %>%
+  filter(liczba_miesiecy_temp == 12) %>%
   mutate(dni = mapply(dni_w_miesiacu, rok, miesiac)) %>%
   group_by(kod_stacji, rok) %>%
   summarise(
-    sr_temp_roczna = sum(sr_temp_mc * dni, na.rm = TRUE) / sum(dni, na.rm = TRUE),
-    suma_op_roczna  = sum(suma_op_mc, na.rm = TRUE),
+    sr_temp_roczna =
+      sum(sr_temp_mc * dni, na.rm = TRUE) /
+      sum(dni, na.rm = TRUE),
     .groups = "drop"
   )
+
+# Roczne opady (tylko stacje, które mają 12 miesięcy opadów)
+dane_roczne_opady <- dane_miesieczne_z_licznikiem %>%
+  filter(liczba_miesiecy_opady == 12) %>%
+  group_by(kod_stacji, rok) %>%
+  summarise(
+    suma_op_roczna = sum(suma_op_mc, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Łączymy niezależnie policzoną temperaturę i opady
+dane_roczne_stacje <- full_join(
+  dane_roczne_temp,
+  dane_roczne_opady,
+  by = c("kod_stacji", "rok")
+)
 
 # Dopisanie województwa
 stacje_z_woj <- read.csv(file = "../data/processed/stacje_z_wojewodztwem.csv")
@@ -145,7 +164,8 @@ sr_wojewodztwa <- dane_roczne_stacje %>%
     # Średnia z rocznych sum opadów stacji w województwie
     sr_suma_op = mean(suma_op_roczna, na.rm = TRUE),
     # Liczba stacji, które miały dane w tym roku i województwie
-    liczba_stacji = n(),
+    liczba_stacji_temp = sum(!is.na(sr_temp_roczna)),
+    liczba_stacji_opady = sum(!is.na(suma_op_roczna)),
     .groups = "drop"
   )
 
@@ -165,7 +185,13 @@ zestawienie_stacje_woj <- liczba_miesiecy_stacja_rok %>%
   group_by(rok, wojewodztwo) %>%
   summarise(
     liczba_wszystkich_stacji = n_distinct(kod_stacji),
-    liczba_kompletnych_stacji = sum(liczba_miesiecy == 12),
+    
+    liczba_kompletnych_stacji_temp =
+      sum(liczba_miesiecy_temp == 12),
+    
+    liczba_kompletnych_stacji_opady =
+      sum(liczba_miesiecy_opady == 12),
+    
     .groups = "drop"
   )
 
