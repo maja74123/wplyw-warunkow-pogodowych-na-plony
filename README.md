@@ -21,6 +21,17 @@
 - format: CSV
 - data pobrania: 2026-07-20
 
+[Dane siatkowe E-OBS](https://surfobs.climate.copernicus.eu/dataaccess/access_eobs_chunks.php) wykorzystane w celach naukowo-edukacyjnych.
+- zakres danych
+    - wersja: v33.0e
+    - rozdzielczość: siatka regularna 0.1 stopnia
+    - pobrane paczki czasowe (chunks): 1995–2010 oraz 2011–2025
+    - analizowany okres: lata 2003–2023
+    - typ zbioru: Ensemble mean
+    - analizowane zmienne: TG (średnia temperatura dobowa powietrza) oraz RR (dobowa suma opadów atmosferycznych)
+- format: NetCDF (.nc)
+- data pobrania: 2026-08-13
+
 ### Metadane stacji
 [Klimat IMGW-PIB](https://klimat.imgw.pl/pl/meta-dane/)
 - m.in. informacje o lokalizacji stacji
